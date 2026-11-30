@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>만나요 - 30초 모임 일정 & 메뉴 조율</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body { font-family: 'Pretendard', sans-serif; background-color: #f4f6f9; }
+    .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 700; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start py-4 px-3">
+
+  <div class="w-full max-w-md bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
+    <!-- 상단 헤더 -->
+    <header class="bg-blue-600 text-white p-5 text-center">
+      <span class="inline-block bg-blue-500 text-xs font-semibold px-3 py-1 rounded-full mb-1.5">
+        앱 설치 · 회원가입 ZERO
+      </span>
+      <h1 class="text-2xl font-extrabold tracking-tight">만나요</h1>
+      <p class="text-blue-100 text-xs mt-1">링크 하나로 30초 만에 끝내는 시간 & 메뉴 교집합 조율</p>
+    </header>
+
+    <!-- 상단 네비게이션 -->
+    <nav class="grid grid-cols-4 text-center text-xs sm:text-sm border-b bg-white text-gray-500">
+      <button type="button" onclick="switchTab('create')" id="nav-create" class="py-3 tab-active">방 만들기</button>
+      <button type="button" onclick="switchTab('join')" id="nav-join" class="py-3">일정·메뉴 입력</button>
+      <button type="button" onclick="switchTab('result')" id="nav-result" class="py-3">조율 결과</button>
+      <button type="button" onclick="switchTab('calendar')" id="nav-calendar" class="py-3">내 일정</button>
+    </nav>
+
+    <!-- 1. 모임장 여정: 방 만들기 -->
+    <section id="sec-create" class="p-5 space-y-4">
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">모임 이름</label>
+        <input id="roomTitle" type="text" value="동아리 정기 회식" placeholder="예: 대학 동기 모임, 팀플 회의"
+          class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">희망 지역 / 역 검색 (전국 어디든 입력 가능)</label>
+        <div class="space-y-2">
+          <input id="roomRegion" type="text" value="홍대입구역" placeholder="예: 성수역, 서면, 둔산동, 판교역"
+            class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button type="button" onclick="verifyRegion()" class="w-full bg-slate-800 hover:bg-slate-900 text-white text-xs py-2.5 rounded-xl font-bold">
+            카카오 API로 역/지역 확인하기
+          </button>
+        </div>
+        <p id="regionCheckMsg" class="text-[11px] text-gray-500 mt-1">버튼을 누르면 실제 역·지역 정보를 확인합니다.</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">후보 날짜 선택 (복수 선택)</label>
+        <div id="dateOptions" class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="toggleSelect(this)" data-val="12/04(금)" class="opt-btn bg-blue-600 text-white py-2 rounded-xl text-xs font-semibold border">12/04(금)</button>
+          <button type="button" onclick="toggleSelect(this)" data-val="12/05(토)" class="opt-btn bg-blue-600 text-white py-2 rounded-xl text-xs font-semibold border">12/05(토)</button>
+          <button type="button" onclick="toggleSelect(this)" data-val="12/06(일)" class="opt-btn bg-gray-100 text-gray-700 py-2 rounded-xl text-xs font-semibold border">12/06(일)</button>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">후보 메뉴 카테고리</label>
+        <div id="menuOptions" class="grid grid-cols-4 gap-2">
+          <button type="button" onclick="toggleSelect(this)" data-val="한식" class="opt-btn bg-blue-600 text-white py-2 rounded-xl text-xs font-semibold border">한식</button>
+          <button type="button" onclick="toggleSelect(this)" data-val="양식" class="opt-btn bg-blue-600 text-white py-2 rounded-xl text-xs font-semibold border">양식</button>
+          <button type="button" onclick="toggleSelect(this)" data-val="일식" class="opt-btn bg-blue-600 text-white py-2 rounded-xl text-xs font-semibold border">일식</button>
+          <button type="button" onclick="toggleSelect(this)" data-val="카페" class="opt-btn bg-gray-100 text-gray-700 py-2 rounded-xl text-xs font-semibold border">카페</button>
+        </div>
+      </div>
+
+      <button type="button" onclick="createRoom()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md transition">
+        고유 조율 링크 생성하기
+      </button>
+
+      <div id="shareBox" class="hidden bg-blue-50 border border-blue-200 rounded-2xl p-4 text-center space-y-2">
+        <p class="text-xs font-bold text-blue-800">모임 방이 생성되었습니다!</p>
+        <input id="shareLink" readonly class="w-full bg-white border rounded-lg px-3 py-2 text-xs text-gray-600" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyLink()" class="bg-gray-900 text-white text-xs py-2 rounded-lg font-semibold">
+            링크 복사
+          </button>
+          <button type="button" onclick="switchTab('join')" class="bg-blue-600 text-white text-xs py-2 rounded-lg font-bold">
+            입력 화면 가기 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 모집원 여정: 시간 & 메뉴 입력 -->
+    <section id="sec-join" class="hidden p-5 space-y-4">
+      <div class="bg-slate-100 p-3.5 rounded-xl">
+        <span class="text-xs text-blue-600 font-bold" id="displayRegion">📍 홍대입구역</span>
+        <h2 class="font-bold text-gray-900 text-base" id="displayTitle">동아리 정기 회식</h2>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-1">이름 / 닉네임 (가입 없이 입력)</label>
+        <input id="userName" type="text" placeholder="예: 김민수"
+          class="w-full border rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-2">가능한 시간대 선택 (클릭)</label>
+        <div id="slotGrid" class="space-y-2"></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-gray-700 mb-2">선호하는 메뉴 선택 (중복 가능)</label>
+        <div id="userMenuGrid" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <button type="button" onclick="submitResponse()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-md">
+        입력 완료 및 결과 보기
+      </button>
+    </section>
+
+    <!-- 3. 공통 결과 확인 및 주변 맛집 추천 -->
+    <section id="sec-result" class="hidden p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="font-bold text-gray-900 text-lg">자동 교집합 분석 결과</h2>
+        <span id="participantBadge" class="bg-blue-100 text-blue-700 text-xs font-bold px-2.5 py-1 rounded-full">총 2명 참여</span>
+      </div>
+
+      <p id="participantList" class="text-xs text-gray-500">참여자: 지훈(모임장), 수빈</p>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-blue-50 border border-blue-100 p-3.5 rounded-2xl">
+          <span class="text-[11px] font-bold text-blue-600">최적의 모임 시간</span>
+          <p id="bestTimeText" class="text-sm font-extrabold text-gray-900 mt-1">12/04(금) 19:00</p>
+          <p id="bestTimeCount" class="text-xs text-blue-700 mt-0.5">전원 가능!</p>
+        </div>
+        <div class="bg-amber-50 border border-amber-100 p-3.5 rounded-2xl">
+          <span class="text-[11px] font-bold text-amber-600">최다 득표 메뉴</span>
+          <p id="bestMenuText" class="text-sm font-extrabold text-gray-9
